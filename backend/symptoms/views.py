@@ -1,8 +1,12 @@
+import re
+
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import SymptomLogSerializer
+from .models import SymptomLog
+from .serializers import PATIENT_ID_PATTERN, SymptomLogSerializer
 
 
 class SymptomCreateView(APIView):
@@ -13,3 +17,24 @@ class SymptomCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class PatientSymptomListView(APIView):
+    """GET /api/patients/<patient_id>/symptoms/ - all logs for one patient.
+
+    Sorted by timestamp, oldest first. Pass ``?order=desc`` for newest first.
+    A patient with no logs (or an unknown patient) gets an empty list, not a 404,
+    because "nothing logged yet" is a normal state rather than an error.
+    """
+
+    def get(self, request, patient_id):
+        if not re.match(PATIENT_ID_PATTERN, patient_id):
+            raise ValidationError({"patient_id": ["Invalid patient ID."]})
+
+        order = request.query_params.get("order", "asc")
+        if order not in ("asc", "desc"):
+            raise ValidationError({"order": ["Order must be 'asc' or 'desc'."]})
+
+        logs = SymptomLog.objects.filter(patient_id=patient_id)
+        logs = logs.order_by("-timestamp", "-id") if order == "desc" else logs.order_by("timestamp", "id")
+        return Response(SymptomLogSerializer(logs, many=True).data)

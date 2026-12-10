@@ -4,4 +4,9 @@ from . import views
 
 urlpatterns = [
     path("symptoms/", views.SymptomCreateView.as_view(), name="symptom-create"),
+    path(
+        "patients/<str:patient_id>/symptoms/",
+        views.PatientSymptomListView.as_view(),
+        name="patient-symptom-list",
+    ),
 ]
