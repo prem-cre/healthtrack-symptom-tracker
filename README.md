@@ -4,7 +4,7 @@ A small full-stack app where a patient logs symptoms (description + severity 1�
 
 - **Backend:** Python 3 · Django · Django REST Framework · SQLite
 - **Frontend:** React 19 · Vite · Recharts
-- **Tests:** Django test runner (36) · Vitest + Testing Library (34)
+- **Tests:** Django test runner (38) · Vitest + Testing Library (34)
 
 ## Requirements coverage
 
@@ -88,6 +88,10 @@ Every error has one shape, so the UI handles them uniformly:
 - **SQLite** keeps setup to zero config; Django makes swapping to Postgres a settings change.
 - **XSS:** descriptions are stored verbatim and rendered as text by React, so HTML in a description is inert (covered by a test).
 
+## Security
+
+Audited with the `security-audit` skill (OWASP Top 10 + STRIDE); full report in [docs/security-audit.md](docs/security-audit.md). Fixed as a result: write rate limiting, and settings that fail closed outside development (the app refuses to start on the dev secret key when `DJANGO_DEBUG` is off). Known and accepted limitation: with no authentication (excluded by the brief), anyone who knows a patient ID can read or write that patient's log.
+
 ## Project layout
 
 ```
@@ -110,7 +114,7 @@ frontend/src/
 
 ## AI usage
 
-**Tools:** Claude Code (Anthropic's CLI) was the only AI tool. The session ran on Claude Haiku 5.5 and later Claude Sonnet 5.5. One Claude Code skill was invoked: a personal `kalpi-push-commit` skill, used for every commit and push (short messages, no history rewrites).
+**Tools:** Claude Code (Anthropic's CLI) was the only AI tool. The session ran on Claude Haiku 5.5 and later Claude Sonnet 5.5. Two Claude Code skills were invoked: a personal `kalpi-push-commit` skill for every commit and push, and `security-audit` (OWASP Top 10 + STRIDE), run once the app was working. It found two issues that I then fixed (see Security).
 
 **How I worked** (a simple plan → design → build → test flow, applied by prompting rather than through dedicated process skills):
 
@@ -122,7 +126,7 @@ frontend/src/
 **What AI touched:** essentially all of the code, the tests, and this README's first draft.
 
 **What was verified or changed afterwards**
-- Ran the full suites: 36 backend and 34 frontend tests pass.
+- Ran the full suites: 38 backend and 34 frontend tests pass.
 - Smoke-tested the running stack: submit (valid and invalid), list, and summary through the Vite proxy using `curl`.
 - Caught and fixed a wrong test expectation (the trend threshold is inclusive at 0.5; the original test assumed otherwise), and corrected an error in my first push that committed that failing test before it was fixed.
 - Mutation-checked the frontend validator by temporarily loosening the severity bound and confirming a test failed.
