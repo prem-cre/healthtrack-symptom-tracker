@@ -16,7 +16,13 @@ class ComputeTrendTests(SimpleTestCase):
         self.assertEqual(compute_trend([2, 3, 7, 8]), "worsening")
 
     def test_stable_when_change_is_small(self):
-        self.assertEqual(compute_trend([5, 5, 5, 6]), "stable")
+        self.assertEqual(compute_trend([5, 5, 5, 5]), "stable")
+        self.assertEqual(compute_trend([5, 6, 6, 5]), "stable")
+
+    def test_threshold_is_inclusive(self):
+        # newer half averages exactly 0.5 higher/lower -> counts as a shift
+        self.assertEqual(compute_trend([5, 5, 5, 6]), "worsening")
+        self.assertEqual(compute_trend([5, 6, 5, 5]), "improving")
 
 
 class SummarizeTests(SimpleTestCase):
