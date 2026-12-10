@@ -5,6 +5,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .insights import summarize
 from .models import SymptomLog
 from .serializers import PATIENT_ID_PATTERN, SymptomLogSerializer
 
@@ -38,3 +39,14 @@ class PatientSymptomListView(APIView):
         logs = SymptomLog.objects.filter(patient_id=patient_id)
         logs = logs.order_by("-timestamp", "-id") if order == "desc" else logs.order_by("timestamp", "id")
         return Response(SymptomLogSerializer(logs, many=True).data)
+
+
+class PatientSummaryView(APIView):
+    """GET /api/patients/<patient_id>/summary/ - quick stats for a provider."""
+
+    def get(self, request, patient_id):
+        if not re.match(PATIENT_ID_PATTERN, patient_id):
+            raise ValidationError({"patient_id": ["Invalid patient ID."]})
+
+        entries = SymptomLog.objects.filter(patient_id=patient_id).order_by("timestamp", "id")
+        return Response(summarize(list(entries.values_list("description", "severity"))))

@@ -9,4 +9,9 @@ urlpatterns = [
         views.PatientSymptomListView.as_view(),
         name="patient-symptom-list",
     ),
+    path(
+        "patients/<str:patient_id>/summary/",
+        views.PatientSummaryView.as_view(),
+        name="patient-summary",
+    ),
 ]
