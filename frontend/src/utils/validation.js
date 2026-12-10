@@ -19,3 +19,11 @@ export function validateEntry({ description, severity }) {
 
   return errors;
 }
+
+const PATIENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function validatePatientId(value) {
+  return PATIENT_ID.test((value ?? "").trim())
+    ? null
+    : "Use letters, numbers, - or _ (max 64).";
+}
