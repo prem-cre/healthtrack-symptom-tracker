@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from django.core.cache import cache
 from rest_framework.test import APITestCase
 
 from symptoms.models import SymptomLog
@@ -5,6 +8,9 @@ from symptoms.models import SymptomLog
 
 class SubmitSymptomTests(APITestCase):
     url = "/api/symptoms/"
+
+    def setUp(self):
+        cache.clear()  # throttle counters live in the cache
 
     def payload(self, **overrides):
         data = {"patient_id": "patient-1", "description": "Headache", "severity": 6}
@@ -85,3 +91,24 @@ class SubmitSymptomTests(APITestCase):
         # Stored as plain text; the UI is responsible for escaping on render.
         response = self.post(description="<b>pain</b>")
         self.assertEqual(response.data["description"], "<b>pain</b>")
+
+
+class SubmitThrottleTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_rapid_submissions_are_rate_limited(self):
+        from symptoms.views import SubmitThrottle
+
+        body = {"patient_id": "p", "description": "x", "severity": 1}
+        with patch.object(SubmitThrottle, "THROTTLE_RATES", {"submit": "3/min"}):
+            codes = [
+                self.client.post("/api/symptoms/", body, format="json").status_code
+                for _ in range(5)
+            ]
+        self.assertEqual(codes, [201, 201, 201, 429, 429])
+        self.assertEqual(SymptomLog.objects.count(), 3)
+
+    def test_reads_are_not_throttled_by_the_submit_limit(self):
+        for _ in range(5):
+            self.assertEqual(self.client.get("/api/patients/p/symptoms/").status_code, 200)

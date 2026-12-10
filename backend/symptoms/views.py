@@ -3,6 +3,7 @@ import re
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .insights import summarize
@@ -10,8 +11,16 @@ from .models import SymptomLog
 from .serializers import PATIENT_ID_PATTERN, SymptomLogSerializer
 
 
+class SubmitThrottle(AnonRateThrottle):
+    """Caps writes per client IP so one client can't flood the table."""
+
+    scope = "submit"
+
+
 class SymptomCreateView(APIView):
     """POST /api/symptoms/ - submit a new symptom entry."""
+
+    throttle_classes = [SubmitThrottle]
 
     def post(self, request):
         serializer = SymptomLogSerializer(data=request.data)
