@@ -1,3 +1,4 @@
 Django>=6.0,<6.2
 djangorestframework>=3.16
 django-cors-headers>=4.7
+scikit-learn>=1.5
