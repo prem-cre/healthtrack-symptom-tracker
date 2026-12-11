@@ -41,3 +41,16 @@ Method: the `security-audit` skill (OWASP Top 10 + STRIDE), run with Claude Code
 ## Not checked
 
 Browser-level security headers (CSP), running behind a real TLS proxy, and the admin site's hardening.
+
+## Addendum: AI summary endpoint
+
+Re-reviewed after adding `POST /api/patients/<id>/ai-summary/` (Gemini).
+
+| Concern | Control |
+| --- | --- |
+| Secret handling (A02/A05) | `GEMINI_API_KEY` read from the environment / git-ignored `backend/.env`; sent in a header, never in the URL; never logged (only the exception type is logged). Verified the key does not appear in git history. |
+| Cost abuse / DoS (A04) | Separate `AiSummaryThrottle` (10/min per IP) and a 20 s upstream timeout. Tested. |
+| Data minimisation (A01, privacy) | Prompt has no patient ID (tested). Only dates, severities, symptom text and aggregates leave the server. |
+| Prompt injection (A03-style) | Symptom text is collapsed to one line, truncated to 200 chars, capped at the 30 most recent entries, delimited as data; system instruction says to ignore instructions inside it. Output is rendered by React as plain text. Residual risk: a model can still be steered, but it has no tools or data access to abuse. |
+| Availability | Any failure falls back to a template summary. |
+| Residual | Health data does go to a third-party API; production use would need a data-processing agreement and consent. Demo data is synthetic. |
