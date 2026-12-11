@@ -12,9 +12,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+async function request(path, { timeoutMs = TIMEOUT_MS, ...options } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   let response;
   try {
@@ -51,6 +51,11 @@ async function request(path, options = {}) {
       status: 400,
     });
   }
+  if (response.status === 429) {
+    throw new ApiError("server", "Too many requests. Please wait a moment and try again.", {
+      status: 429,
+    });
+  }
   throw new ApiError(
     "server",
     apiError?.message ?? "Something went wrong on our side. Please try again.",
@@ -71,4 +76,16 @@ export function fetchSymptoms(patientId) {
 
 export function fetchSummary(patientId) {
   return request(`/api/patients/${encodeURIComponent(patientId)}/summary/`);
+}
+
+export function fetchForecast(patientId) {
+  return request(`/api/patients/${encodeURIComponent(patientId)}/forecast/`);
+}
+
+/** POST because it triggers an external AI call. The AI call can be slow, so allow longer. */
+export function generateAiSummary(patientId) {
+  return request(`/api/patients/${encodeURIComponent(patientId)}/ai-summary/`, {
+    method: "POST",
+    timeoutMs: 30_000,
+  });
 }
