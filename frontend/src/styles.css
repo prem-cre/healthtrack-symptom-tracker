@@ -175,3 +175,14 @@ td.desc { max-width: 320px; overflow-wrap: anywhere; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
+
+/* ---------- ML / AI cards ---------- */
+.tag {
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em;
+  background: var(--primary-soft); color: var(--primary-dark);
+  padding: 0.15rem 0.5rem; border-radius: 999px;
+}
+.subhead { font-size: 0.85rem; margin: 1rem 0 0.4rem; }
+.spike-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
+.ai-summary p:first-child { margin: 0 0 0.5rem; line-height: 1.6; }
+.hint { font-size: 0.8rem; color: var(--muted); margin: 0.3rem 0 0; }

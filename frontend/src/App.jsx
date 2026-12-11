@@ -1,5 +1,7 @@
 import { useState } from "react";
+import AiSummaryCard from "./components/AiSummaryCard.jsx";
 import Banner from "./components/Banner.jsx";
+import InsightsCard from "./components/InsightsCard.jsx";
 import PatientPicker from "./components/PatientPicker.jsx";
 import SeverityChart from "./components/SeverityChart.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
@@ -14,7 +16,7 @@ export default function App() {
   const [patientId, setPatientId] = useState(
     () => localStorage.getItem(STORAGE_KEY) || DEFAULT_PATIENT,
   );
-  const { logs, summary, loading, loadError, reload, addEntry } = useSymptoms(patientId);
+  const { logs, summary, forecast, loading, loadError, reload, addEntry } = useSymptoms(patientId);
 
   function changePatient(next) {
     localStorage.setItem(STORAGE_KEY, next);
@@ -46,7 +48,9 @@ export default function App() {
             </Banner>
           )}
           <SummaryCards summary={summary} />
-          <SeverityChart logs={logs} />
+          <SeverityChart logs={logs} forecast={forecast} />
+          <InsightsCard forecast={forecast} />
+          <AiSummaryCard key={patientId} patientId={patientId} hasLogs={logs.length > 0} />
           <SymptomTable logs={logs} loading={loading} />
         </div>
       </main>
