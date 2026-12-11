@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from . import ml
 from .insights import summarize
 from .models import SymptomLog
 from .serializers import PATIENT_ID_PATTERN, SymptomLogSerializer
@@ -59,3 +60,30 @@ class PatientSummaryView(APIView):
 
         entries = SymptomLog.objects.filter(patient_id=patient_id).order_by("timestamp", "id")
         return Response(summarize(list(entries.values_list("description", "severity"))))
+
+
+class PatientForecastView(APIView):
+    """GET /api/patients/<patient_id>/forecast/ - ML severity forecast and unusual spikes.
+
+    Always 200. When there is too little data the arrays are empty and
+    ``status`` says so, so the UI can explain instead of showing a guess.
+    """
+
+    def get(self, request, patient_id):
+        if not re.match(PATIENT_ID_PATTERN, patient_id):
+            raise ValidationError({"patient_id": ["Invalid patient ID."]})
+
+        logs = list(SymptomLog.objects.filter(patient_id=patient_id).order_by("timestamp", "id"))
+        analysis = ml.analyze([(log.timestamp, log.severity) for log in logs])
+
+        spikes = [
+            {
+                "id": logs[i].id,
+                "timestamp": logs[i].timestamp,
+                "severity": logs[i].severity,
+                "description": logs[i].description,
+            }
+            for i in analysis.pop("spike_indices")
+        ]
+        status = "ok" if analysis["forecast"] else "insufficient_data"
+        return Response({"status": status, **analysis, "spikes": spikes})
