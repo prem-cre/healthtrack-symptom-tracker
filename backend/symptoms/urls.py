@@ -19,4 +19,9 @@ urlpatterns = [
         views.PatientForecastView.as_view(),
         name="patient-forecast",
     ),
+    path(
+        "patients/<str:patient_id>/ai-summary/",
+        views.PatientAiSummaryView.as_view(),
+        name="patient-ai-summary",
+    ),
 ]

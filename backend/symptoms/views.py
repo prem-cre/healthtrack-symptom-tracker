@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
-from . import ml
+from . import ai_summary, ml
 from .insights import summarize
 from .models import SymptomLog
 from .serializers import PATIENT_ID_PATTERN, SymptomLogSerializer
@@ -16,6 +16,12 @@ class SubmitThrottle(AnonRateThrottle):
     """Caps writes per client IP so one client can't flood the table."""
 
     scope = "submit"
+
+
+class AiSummaryThrottle(AnonRateThrottle):
+    """Each call may hit a paid external API, so cap it tightly."""
+
+    scope = "ai"
 
 
 class SymptomCreateView(APIView):
@@ -87,3 +93,27 @@ class PatientForecastView(APIView):
         ]
         status = "ok" if analysis["forecast"] else "insufficient_data"
         return Response({"status": status, **analysis, "spikes": spikes})
+
+
+class PatientAiSummaryView(APIView):
+    """POST /api/patients/<patient_id>/ai-summary/ - doctor-ready paragraph.
+
+    POST (not GET) because it triggers an external, billable call.
+    """
+
+    throttle_classes = [AiSummaryThrottle]
+
+    def post(self, request, patient_id):
+        if not re.match(PATIENT_ID_PATTERN, patient_id):
+            raise ValidationError({"patient_id": ["Invalid patient ID."]})
+
+        logs = list(SymptomLog.objects.filter(patient_id=patient_id).order_by("timestamp", "id"))
+        if not logs:
+            raise ValidationError({"patient_id": ["Log at least one symptom to generate a summary."]})
+
+        stats = summarize([(log.description, log.severity) for log in logs])
+        analysis = ml.analyze([(log.timestamp, log.severity) for log in logs])
+        spikes = [(logs[i].timestamp, logs[i].severity) for i in analysis["spike_indices"]]
+        entries = [(log.timestamp, log.description, log.severity) for log in logs]
+
+        return Response(ai_summary.generate_summary(entries, stats, spikes))

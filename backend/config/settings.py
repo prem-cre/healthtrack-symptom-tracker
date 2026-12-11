@@ -149,6 +149,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "symptoms.exceptions.api_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         "submit": os.environ.get("SUBMIT_THROTTLE_RATE", "60/min"),
+        "ai": os.environ.get("AI_THROTTLE_RATE", "10/min"),
     },
 }
 
