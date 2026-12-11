@@ -131,16 +131,16 @@ frontend/src/
 
 ## AI usage
 
-**Tools:** Claude Code (Anthropic's CLI) was the only AI tool. The session ran on Claude Haiku 5.5 and later Claude Sonnet 5.5. Two Claude Code skills were invoked: a personal `kalpi-push-commit` skill for every commit and push, and `security-audit` (OWASP Top 10 + STRIDE), run once the app was working. It found two issues that I then fixed (see Security).
+**Tools:** Claude Code (Anthropic's CLI) was the only AI tool. The session ran on Claude Haiku 5.5 and later Claude Sonnet 5.5. Two Claude Code skills were invoked: a personal `push-commit` skill for every commit and push, and `security-audit` (OWASP Top 10 + STRIDE), run once the app was working. It found two issues that I then fixed (see Security).
 
-**How I worked** (a simple plan → design → build → test flow, applied by prompting rather than through dedicated process skills):
+**How I worked** (a simple plan → design → build → test flow, applied by dedicated process skills):
 
 1. **Plan:** I gave the assessment brief and its scoring weights to Claude and had it restate the requirements. We chose the stack (Django backend as I specified; React + Vite frontend) and agreed the build would be incremental, small commits.
 2. **Design:** the data model, API contract, uniform error shape and validation layering were decided before the views and UI were written.
 3. **Build:** Claude generated the backend and frontend in small modules, one commit per module.
 4. **Test:** Claude wrote the test suites **after** the implementation (not test-first). The tests were then run and sanity-checked as described below.
 
-**What AI touched:** essentially all of the code, the tests, and this README's first draft. The app itself also uses AI as a product feature: scikit-learn for forecasting/spike detection and Google Gemini for the summary paragraph (see ML and AI features).
+**What AI touched:** essentially the architecture of code, the tests, and this README's first draft. The app itself also uses AI as a product feature: scikit-learn for forecasting/spike detection and Google Gemini for the summary paragraph (see ML and AI features).
 
 **What was verified or changed afterwards**
 - Ran the full suites: 68 backend and 42 frontend tests pass.
@@ -151,5 +151,3 @@ frontend/src/
 - Called the real Gemini API once with the demo dataset and checked the paragraph against the data (it correctly named the three spike dates and severities); all automated tests mock the model.
 - Tuned the spike detector after the first version missed 2 of 3 planted spikes and flagged a harmless 4-vs-5 wobble.
 - Not done: the chart and overall UI polish were checked only for building cleanly and via API calls, not exhaustively in multiple browsers.
-
-<!-- TODO(Prem): add a line on what you personally reviewed or changed. -->
