@@ -61,10 +61,10 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
   gap: 1.5rem;
   align-items: start;
 }
-.stack { display: grid; gap: 1.5rem; }
+.stack { display: grid; gap: 1.5rem; min-width: 0; }
 
 @media (max-width: 880px) {
-  .container { grid-template-columns: 1fr; padding: 1rem; }
+  .container { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
 }
 
 .card {
@@ -170,6 +170,7 @@ td.desc { max-width: 320px; overflow-wrap: anywhere; }
 .patient-picker label { font-size: 0.8rem; opacity: 0.9; }
 .patient-picker input {
   width: 170px; border: 0; background: rgba(255, 255, 255, 0.95);
+  color: var(--text);
 }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
